@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171923">
+<title>庄园记忆档案馆</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#34313b 0,#171923 55%,#101117 100%);color:#e9dfcf;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;display:grid;place-items:center;padding:24px}
+main{width:min(100%,520px);border:1px solid #625746;border-radius:20px;padding:28px;background:linear-gradient(145deg,#22232d,#171820);box-shadow:0 20px 70px #0008}
+.kicker{text-align:center;letter-spacing:4px;color:#a99b83;font-size:11px}.sigil{text-align:center;font-size:34px;margin:12px}
+h1{text-align:center;font-size:27px;letter-spacing:3px;margin:8px 0;color:#eadcc2}
+.sub{text-align:center;color:#aaa19a;font-size:13px;margin:0 0 28px}
+label{display:block;font-size:14px;margin:0 0 9px;color:#d7c8ad}
+input{width:100%;padding:15px;border-radius:9px;border:1px solid #5b554d;background:#11131a;color:#fff;font-size:16px;outline:none}
+input:focus{border-color:#b69a6b}
+button{width:100%;margin-top:13px;padding:15px;border:0;border-radius:9px;background:#8b7251;color:white;font-size:16px;font-weight:650}
+button:disabled{opacity:.55}
+.note{font-size:12px;line-height:1.7;color:#9e9aa0;margin-top:18px;text-align:center}
+#result{margin-top:22px;padding:16px;border:1px solid #48434a;border-radius:10px;background:#11131a;display:none;line-height:1.7}
+.entry{padding:10px 0;border-bottom:1px solid #34313a}.entry:last-child{border:0}
+.muted{color:#aaa;font-size:12px}
+</style></head>
+<body><main>
+<div class="kicker">IDENTITY V · PLAYER ARCHIVE</div><div class="sigil">♜</div>
+<h1>庄园记忆档案馆</h1><p class="sub">寻找每一个曾经使用过的名字</p>
+<form id="search"><label for="uid">玩家 UID</label><input id="uid" inputmode="numeric" autocomplete="off" placeholder="请输入第五人格数字 UID" required>
+<button id="submit" type="submit">查询历史曾用名</button></form>
+<div id="result" aria-live="polite"></div>
+<p class="note">仅展示数据源能够验证的记录。当前历史昵称数据接口尚未接入；不会生成或猜测玩家曾用名。</p>
+</main>
+<script>
+const form=document.querySelector('#search'),uid=document.querySelector('#uid'),btn=document.querySelector('#submit'),out=document.querySelector('#result');
+form.addEventListener('submit',async e=>{e.preventDefault();const id=uid.value.trim();if(!/^[0-9]{5,20}$/.test(id)){out.style.display='block';out.textContent='请检查 UID：请输入 5–20 位数字。';return}
+btn.disabled=true;btn.textContent='正在查询…';out.style.display='block';out.textContent='正在联系查询服务…';
+try{const r=await fetch('/api/player?uid='+encodeURIComponent(id));const d=await r.json();if(!r.ok||!d.ok){out.textContent=d.message||'暂时无法查询，请稍后再试。';return}
+out.innerHTML='';const h=document.createElement('div');h.textContent='UID：'+d.uid;out.append(h);
+const current=document.createElement('div');current.className='entry';current.textContent='当前昵称：'+(d.currentName||'暂无可靠记录');out.append(current);
+if(!Array.isArray(d.history)||!d.history.length){const p=document.createElement('p');p.textContent='目前没有可验证的历史昵称记录。';out.append(p)}else{d.history.forEach(item=>{const el=document.createElement('div');el.className='entry';el.textContent=item.name+(item.recordedAt?' · '+item.recordedAt:'');out.append(el)})}
+const source=document.createElement('p');source.className='muted';source.textContent='数据来源：'+(d.source||'未注明');out.append(source)
+}catch(err){out.textContent='连接查询服务失败。请检查网站部署状态。'}finally{btn.disabled=false;btn.textContent='查询历史曾用名'}
+});
+</script></body></html>
